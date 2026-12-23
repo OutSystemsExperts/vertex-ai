@@ -13,6 +13,9 @@ public struct InputFile {
     [OSStructureField(Description = "MIME type (e.g. application/pdf, image/png). Optional if FileName has a known extension.")]
     public string MimeType { get; set; }
 
-    [OSStructureField(Description = "File content.", IsMandatory = true)]
+    [OSStructureField(Description = "File content as binary data. Provide this or ContentAsFile; Content is used when both are set.")]
     public byte[] Content { get; set; }
+
+    [OSStructureField(Description = "File content as an ODC file. Optional; used only when Content is empty.")]
+    public IOSFile? ContentAsFile { get; set; }
 }

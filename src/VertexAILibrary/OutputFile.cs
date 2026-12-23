@@ -13,6 +13,6 @@ public struct OutputFile {
     [OSStructureField(Description = "MIME type of the file (e.g. image/png).")]
     public string MimeType { get; set; }
 
-    [OSStructureField(Description = "File content.")]
-    public byte[] Content { get; set; }
+    [OSStructureField(Description = "File content as an ODC file.")]
+    public IOSFile Content { get; set; }
 }

@@ -58,7 +58,8 @@ public interface IVertexAI {
         out TokenUsage Usage,
 
         [OSParameter(Description = "Files returned by the model (e.g. generated images). Empty when the model returns none; " +
-                                   "only google models can return files.")]
+                                   "only google models can return files. If storing a returned file fails, the text is still returned and " +
+                                   "this list holds only the files stored before the failure.")]
         out List<OutputFile> OutputFiles
     );
 
@@ -102,7 +103,8 @@ public interface IVertexAI {
         out TokenUsage Usage,
 
         [OSParameter(Description = "Files returned by the model (e.g. generated images). Empty when the model returns none; " +
-                                   "only google models can return files.")]
+                                   "only google models can return files. If storing a returned file fails, the text is still returned and " +
+                                   "this list holds only the files stored before the failure.")]
         out List<OutputFile> OutputFiles
     );
 
@@ -158,7 +160,8 @@ public interface IVertexAI {
         out TokenUsage Usage,
 
         [OSParameter(Description = "Files returned by the model (e.g. generated images). Empty when the model returns none; " +
-                                   "only google models can return files.")]
+                                   "only google models can return files. If storing a returned file fails, the text is still returned and " +
+                                   "this list holds only the files stored before the failure.")]
         out List<OutputFile> OutputFiles
     );
 
@@ -204,7 +207,8 @@ public interface IVertexAI {
         out TokenUsage Usage,
 
         [OSParameter(Description = "Files returned by the model (e.g. generated images). Empty when the model returns none; " +
-                                   "only google models can return files.")]
+                                   "only google models can return files. If storing a returned file fails, the text is still returned and " +
+                                   "this list holds only the files stored before the failure.")]
         out List<OutputFile> OutputFiles
     );
 

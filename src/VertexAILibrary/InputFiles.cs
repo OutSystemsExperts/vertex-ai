@@ -1,3 +1,6 @@
+using OutSystems.ExternalLibraries.SDK;
+using OutSystems.ExternalLibraries.SDK.FileStorage;
+
 namespace VertexAILibrary;
 
 /// <summary>
@@ -62,15 +65,18 @@ internal static class InputFiles {
     /// <summary>
     /// Validates every file and resolves its MIME type against the publisher's allow-list,
     /// preserving the list order. Throws an ArgumentException on the first invalid file.
+    /// Files given as ContentAsFile are read from ODC file storage (the default storage is
+    /// obtained only when one is actually needed).
     /// </summary>
-    internal static IReadOnlyList<ResolvedFile> Resolve(IReadOnlyList<InputFile>? files, string publisher) {
+    internal static IReadOnlyList<ResolvedFile> Resolve(
+        IReadOnlyList<InputFile>? files, string publisher, IFileStorage? storage = null) {
         if (files == null || files.Count == 0) {
             throw new ArgumentException("At least one file is required.");
         }
 
         var resolved = new List<ResolvedFile>(files.Count);
         for (var i = 0; i < files.Count; i++) {
-            resolved.Add(ResolveOne(files[i], i, publisher));
+            resolved.Add(ResolveOne(files[i], i, publisher, storage));
         }
 
         return resolved;
@@ -114,16 +120,22 @@ internal static class InputFiles {
         return _mimeTypesByExtension.TryGetValue(extension, out var mimeType) ? mimeType : null;
     }
 
-    private static ResolvedFile ResolveOne(InputFile file, int index, string publisher) {
+    private static ResolvedFile ResolveOne(InputFile file, int index, string publisher, IFileStorage? storage) {
         var label = Label(file, index);
 
-        if (file.Content == null || file.Content.Length == 0) {
+        var hasBytes = file.Content != null && file.Content.Length > 0;
+        var hasFile = file.ContentAsFile != null && file.ContentAsFile.Size > 0;
+        if (!hasBytes && !hasFile) {
             throw new ArgumentException($"File {label} has no content.");
         }
 
         var mimeType = NormalizeMimeType(file.MimeType);
         if (mimeType.Length == 0) {
             mimeType = InferMimeType(file.FileName) ?? string.Empty;
+        }
+
+        if (mimeType.Length == 0 && !hasBytes) {
+            mimeType = NormalizeMimeType(file.ContentAsFile!.ContentType);
         }
 
         if (mimeType.Length == 0) {
@@ -137,7 +149,26 @@ internal static class InputFiles {
                 $"MIME type {mimeType} is not supported by publisher '{publisher}' (file {label}).");
         }
 
-        return new ResolvedFile(file.FileName ?? string.Empty, mimeType, file.Content);
+        // Validation is done; only now read the file from storage (Content wins when both are set).
+        var content = hasBytes
+            ? file.Content!
+            : ReadFromStorage(storage ?? FileStorage.GetInstance(), file.ContentAsFile!);
+
+        return new ResolvedFile(file.FileName ?? string.Empty, mimeType, content);
+    }
+
+    /// <summary>
+    /// Reads an ODC file through a stream (ReadFileAsStreamAsync) into memory.
+    /// </summary>
+    private static byte[] ReadFromStorage(IFileStorage storage, IOSFile file) {
+        using var stream = storage.ReadFileAsStreamAsync(file).GetAwaiter().GetResult();
+        using var buffer = new MemoryStream((int)Math.Min(file.Size, int.MaxValue));
+        stream.CopyTo(buffer);
+
+        // Avoid a second copy when the buffer is exactly the file size (the usual case).
+        return buffer.TryGetBuffer(out var segment) && segment.Offset == 0 && segment.Count == segment.Array!.Length
+            ? segment.Array
+            : buffer.ToArray();
     }
 
     private static HashSet<string> AllowedMimeTypes(string publisher)

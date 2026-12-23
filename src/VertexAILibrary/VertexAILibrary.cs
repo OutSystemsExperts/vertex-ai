@@ -292,9 +292,10 @@ public class VertexAILibrary : IVertexAI {
             maxOutputTokens, temperature, files);
 
         var response = client.GenerateContent(request);
-        var (text, outputFiles) = GoogleOutput.Extract(response);
+        var (text, extractedFiles) = GoogleOutput.Extract(response);
 
-        return (text, ExtractGoogleUsage(response), outputFiles);
+        // ToOutputFiles logs and absorbs storage failures so a billed response is never discarded.
+        return (text, ExtractGoogleUsage(response), GoogleOutput.ToOutputFiles(extractedFiles, logger: _logger));
     }
 
     /// <summary>
