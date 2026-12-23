@@ -294,7 +294,8 @@ public class VertexAILibrary : IVertexAI {
         var response = client.GenerateContent(request);
         var (text, extractedFiles) = GoogleOutput.Extract(response);
 
-        return (text, ExtractGoogleUsage(response), GoogleOutput.ToOutputFiles(extractedFiles));
+        // ToOutputFiles logs and absorbs storage failures so a billed response is never discarded.
+        return (text, ExtractGoogleUsage(response), GoogleOutput.ToOutputFiles(extractedFiles, logger: _logger));
     }
 
     /// <summary>

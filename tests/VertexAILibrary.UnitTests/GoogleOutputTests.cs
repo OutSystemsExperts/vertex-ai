@@ -1,5 +1,6 @@
 using Google.Cloud.AIPlatform.V1;
 using Google.Protobuf;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace VertexAILibrary.UnitTests;
@@ -107,5 +108,41 @@ public class GoogleOutputTests {
 
         Assert.Equal(_expectedFileNames, output.Select(f => f.FileName));
         Assert.Equal(_expectedFileNames, fake.Created.Select(f => f.FileName));
+    }
+
+    [Fact]
+    public void ToOutputFiles_StorageThrowsOnSecondFile_ReturnsFirstFileOnly() {
+        var (storage, fake) = FakeFileStorage.Create();
+        fake.FailOnCreateNumber = 2;
+        var logger = new CapturingLogger();
+        var (_, files) = GoogleOutput.Extract(Response(Blob("image/png", 1), Blob("application/pdf", 2)));
+
+        var output = GoogleOutput.ToOutputFiles(files, storage, logger);
+
+        Assert.Equal("output-1.png", Assert.Single(output).FileName);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.IsType<IOException>(entry.Exception);
+        Assert.Contains("output-2.pdf", entry.Message);
+    }
+
+    [Fact]
+    public void ToOutputFiles_StorageThrowsOnFirstFile_ReturnsEmptyList() {
+        var (storage, fake) = FakeFileStorage.Create();
+        fake.FailOnCreateNumber = 1;
+        var (_, files) = GoogleOutput.Extract(Response(Blob("image/png", 1), Blob("application/pdf", 2)));
+
+        Assert.Empty(GoogleOutput.ToOutputFiles(files, storage));
+    }
+
+    private sealed class CapturingLogger : ILogger {
+        public List<(LogLevel Level, Exception? Exception, string Message)> Entries { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, exception, formatter(state, exception)));
     }
 }

@@ -110,7 +110,7 @@ after the prompt:
 
 Both return `ResponseText` and the `Usage` output described above.
 
-All generate actions also return `OutputFiles`, a list of `OutputFile` (`FileName`, `MimeType`, `Content`) holding any files the model returns (for example generated images from a Gemini image model). `Content` is an ODC **File** value created in ODC file storage, so the bytes do not count against the 5.5 MB payload limit; as for any function-created file, the app must save it to an entity record to keep it. The list is empty when the model returns no file, and always empty for the `anthropic` publisher.
+All generate actions also return `OutputFiles`, a list of `OutputFile` (`FileName`, `MimeType`, `Content`) holding any files the model returns (for example generated images from a Gemini image model). `Content` is an ODC **File** value created in ODC file storage, so the bytes do not count against the 5.5 MB payload limit; as for any function-created file, the app must save it to an entity record to keep it. The list is empty when the model returns no file, and always empty for the `anthropic` publisher. If storing a returned file fails, the response text is still returned and the list holds only the files stored before the failure (the error is logged).
 
 Each item of `Files` is an `InputFile` structure:
 

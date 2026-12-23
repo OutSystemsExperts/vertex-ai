@@ -1,4 +1,5 @@
 using Google.Cloud.AIPlatform.V1;
+using Microsoft.Extensions.Logging;
 using OutSystems.ExternalLibraries.SDK.FileStorage;
 
 namespace VertexAILibrary;
@@ -76,18 +77,29 @@ internal static class GoogleOutput {
     /// <summary>
     /// Stores each extracted file in ODC file storage and returns it as an OutputFile.
     /// The default storage is obtained only when there is at least one file.
+    /// The model call has already been billed, so a storage failure is logged and does not throw:
+    /// the files stored before the failure are returned and the remaining ones are dropped.
     /// </summary>
-    internal static List<OutputFile> ToOutputFiles(IReadOnlyList<ExtractedFile> files, IFileStorage? storage = null) {
+    internal static List<OutputFile> ToOutputFiles(
+        IReadOnlyList<ExtractedFile> files, IFileStorage? storage = null, ILogger? logger = null) {
         var result = new List<OutputFile>(files.Count);
         if (files.Count == 0) {
             return result;
         }
 
-        storage ??= FileStorage.GetInstance();
-        foreach (var file in files) {
-            using var content = new MemoryStream(file.Content, writable: false);
-            var stored = storage.CreateFileFromStreamAsync(file.FileName, file.MimeType, content).GetAwaiter().GetResult();
-            result.Add(new OutputFile { FileName = file.FileName, MimeType = file.MimeType, Content = stored });
+        var current = files[0].FileName;
+        try {
+            storage ??= FileStorage.GetInstance();
+            foreach (var file in files) {
+                current = file.FileName;
+                using var content = new MemoryStream(file.Content, writable: false);
+                var stored = storage.CreateFileFromStreamAsync(file.FileName, file.MimeType, content).GetAwaiter().GetResult();
+                result.Add(new OutputFile { FileName = file.FileName, MimeType = file.MimeType, Content = stored });
+            }
+        } catch (Exception ex) {
+            logger?.LogError(ex,
+                "Could not store model output file {FileName}; returning the response without it and any later files.",
+                current);
         }
 
         return result;

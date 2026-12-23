@@ -165,7 +165,10 @@ internal static class InputFiles {
         using var buffer = new MemoryStream((int)Math.Min(file.Size, int.MaxValue));
         stream.CopyTo(buffer);
 
-        return buffer.ToArray();
+        // Avoid a second copy when the buffer is exactly the file size (the usual case).
+        return buffer.TryGetBuffer(out var segment) && segment.Offset == 0 && segment.Count == segment.Array!.Length
+            ? segment.Array
+            : buffer.ToArray();
     }
 
     private static HashSet<string> AllowedMimeTypes(string publisher)

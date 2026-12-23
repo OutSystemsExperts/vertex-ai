@@ -25,6 +25,11 @@ public class FakeFileStorage : DispatchProxy {
 
     public int Reads { get; private set; }
 
+    /// <summary>When set, CreateFileFromStreamAsync throws on this 1-based call number.</summary>
+    public int? FailOnCreateNumber { get; set; }
+
+    private int _createCalls;
+
     public static (IFileStorage Storage, FakeFileStorage Fake) Create() {
         var storage = Create<IFileStorage, FakeFileStorage>();
 
@@ -42,6 +47,10 @@ public class FakeFileStorage : DispatchProxy {
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) {
         switch (targetMethod?.Name) {
             case "CreateFileFromStreamAsync": {
+                if (++_createCalls == FailOnCreateNumber) {
+                    throw new IOException("storage unavailable");
+                }
+
                 using var buffer = new MemoryStream();
                 ((Stream)args![2]!).CopyTo(buffer);
                 var content = buffer.ToArray();
