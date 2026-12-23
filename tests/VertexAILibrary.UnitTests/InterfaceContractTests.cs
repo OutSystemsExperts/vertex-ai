@@ -8,9 +8,11 @@ namespace VertexAILibrary.UnitTests;
 /// the External Libraries SDK naming rules.
 /// </summary>
 public class InterfaceContractTests {
+    private static readonly string[] _inputFileFields = { "FileName", "MimeType", "Content", "ContentAsFile" };
     private static readonly string[] _outputFileFields = { "FileName", "MimeType", "Content" };
     private static readonly string[] _chatMessageFields = { "Role", "Content", "ToolCallId", "ToolCallsJson" };
-    private static readonly Type[] _outputFileFieldTypes = { typeof(string), typeof(string), typeof(byte[]) };
+    private static readonly Type[] _inputFileFieldTypes = { typeof(string), typeof(string), typeof(byte[]), typeof(IOSFile) };
+    private static readonly Type[] _outputFileFieldTypes = { typeof(string), typeof(string), typeof(IOSFile) };
 
     private static readonly Dictionary<string, string[]> ExpectedSignatures = new() {
         ["GenerateContent"] = new[]
@@ -119,10 +121,11 @@ public class InterfaceContractTests {
             .Select(p => (p.Name, p.PropertyType, Attr: p.GetCustomAttribute<OSStructureFieldAttribute>()))
             .ToList();
 
-        Assert.Equal(_outputFileFields, fields.Select(f => f.Name));
+        Assert.Equal(_inputFileFields, fields.Select(f => f.Name));
         Assert.All(fields, f => Assert.NotNull(f.Attr));
-        Assert.Equal(_outputFileFieldTypes, fields.Select(f => f.PropertyType));
-        Assert.True(fields.Single(f => f.Name == "Content").Attr!.IsMandatory);
+        Assert.Equal(_inputFileFieldTypes, fields.Select(f => f.PropertyType));
+        // Either Content or ContentAsFile is given, so neither is mandatory.
+        Assert.All(fields, f => Assert.False(f.Attr!.IsMandatory));
     }
 
     [Fact]

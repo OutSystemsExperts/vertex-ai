@@ -292,9 +292,9 @@ public class VertexAILibrary : IVertexAI {
             maxOutputTokens, temperature, files);
 
         var response = client.GenerateContent(request);
-        var (text, outputFiles) = GoogleOutput.Extract(response);
+        var (text, extractedFiles) = GoogleOutput.Extract(response);
 
-        return (text, ExtractGoogleUsage(response), outputFiles);
+        return (text, ExtractGoogleUsage(response), GoogleOutput.ToOutputFiles(extractedFiles));
     }
 
     /// <summary>

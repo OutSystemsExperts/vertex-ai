@@ -10,7 +10,10 @@
 
   <ItemGroup>
     <!-- OutSystems ODC External Libraries SDK -->
-    <PackageReference Include="OutSystems.ExternalLibraries.SDK" Version="1.5.0" />
+    <PackageReference Include="OutSystems.ExternalLibraries.SDK" Version="1.7.0" />
+
+    <!-- ODC file storage: read input files and create output files (OSFile) -->
+    <PackageReference Include="OutSystems.ExternalLibraries.SDK.FileStorage" Version="1.2.1" />
 
     <!-- Google Cloud Vertex AI / AI Platform -->
     <PackageReference Include="Google.Cloud.AIPlatform.V1" Version="3.9.0" />

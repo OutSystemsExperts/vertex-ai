@@ -36,6 +36,13 @@ public class GoogleOutputTests {
         Assert.Equal("image/png", file.MimeType);
         Assert.Equal("output-1.png", file.FileName);
         Assert.Equal(new byte[] { 1, 2, 3 }, file.Content);
+
+        var (storage, fake) = FakeFileStorage.Create();
+        var output = Assert.Single(GoogleOutput.ToOutputFiles(files, storage));
+        Assert.Equal("output-1.png", output.FileName);
+        Assert.Equal("image/png", output.MimeType);
+        Assert.Equal(3, output.Content.Size);
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(fake.Created).Content);
     }
 
     [Fact]
@@ -86,11 +93,19 @@ public class GoogleOutputTests {
     }
 
     [Fact]
-    public void FilesOverLimit_Throw() {
-        var big = new byte[GoogleOutput.MaxTotalBytes + 1];
+    public void ToOutputFiles_NoFiles_DoesNotTouchStorage() {
+        // No storage is passed and none is configured: it must not be requested.
+        Assert.Empty(GoogleOutput.ToOutputFiles(new List<ExtractedFile>()));
+    }
 
-        var ex = Assert.Throws<InvalidOperationException>(() => GoogleOutput.Extract(Response(Blob("image/png", big))));
+    [Fact]
+    public void ToOutputFiles_StoresEveryFileInOrder() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var (_, files) = GoogleOutput.Extract(Response(Blob("image/png", 1), Blob("application/pdf", 2)));
 
-        Assert.Equal("The files returned by the model exceed the 4 MB limit that fits the ODC 5.5 MB payload limit.", ex.Message);
+        var output = GoogleOutput.ToOutputFiles(files, storage);
+
+        Assert.Equal(_expectedFileNames, output.Select(f => f.FileName));
+        Assert.Equal(_expectedFileNames, fake.Created.Select(f => f.FileName));
     }
 }

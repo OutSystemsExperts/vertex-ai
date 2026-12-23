@@ -70,6 +70,64 @@ public class InputFilesTests {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Content vs ContentAsFile
+    // ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Resolve_ContentAsFileOnly_ReadsContentFromStorage() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var stored = fake.Add("scan.pdf", "application/pdf", new byte[] { 7, 8 });
+        var file = new InputFile { FileName = "scan.pdf", MimeType = "", Content = Array.Empty<byte>(), ContentAsFile = stored };
+
+        var resolved = InputFiles.Resolve(new[] { file }, Google, storage);
+
+        Assert.Equal(new byte[] { 7, 8 }, resolved[0].Content);
+        Assert.Equal(1, fake.Reads);
+    }
+
+    [Fact]
+    public void Resolve_ContentAndContentAsFile_ContentWins() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var stored = fake.Add("a.pdf", "application/pdf", new byte[] { 9 });
+        var file = new InputFile { FileName = "a.pdf", MimeType = "", Content = SomeBytes, ContentAsFile = stored };
+
+        var resolved = InputFiles.Resolve(new[] { file }, Google, storage);
+
+        Assert.Equal(SomeBytes, resolved[0].Content);
+        Assert.Equal(0, fake.Reads);
+    }
+
+    [Fact]
+    public void Resolve_ContentAsFileWithoutMimeOrExtension_UsesFileContentType() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var stored = fake.Add("x", "image/png", new byte[] { 1 });
+        var file = new InputFile { FileName = "x", MimeType = "", Content = Array.Empty<byte>(), ContentAsFile = stored };
+
+        Assert.Equal("image/png", InputFiles.Resolve(new[] { file }, Google, storage)[0].MimeType);
+    }
+
+    [Fact]
+    public void Resolve_ContentAsFileWithUnsupportedMime_FailsBeforeReadingStorage() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var stored = fake.Add("song.mp3", "audio/mpeg", new byte[] { 1 });
+        var file = new InputFile { FileName = "song.mp3", MimeType = "", Content = Array.Empty<byte>(), ContentAsFile = stored };
+
+        Assert.Throws<ArgumentException>(() => InputFiles.Resolve(new[] { file }, Anthropic, storage));
+        Assert.Equal(0, fake.Reads);
+    }
+
+    [Fact]
+    public void Resolve_EmptyContentAndEmptyContentAsFile_Throws() {
+        var (storage, fake) = FakeFileStorage.Create();
+        var empty = new FakeOSFile { Size = 0 };
+        var file = new InputFile { FileName = "a.pdf", MimeType = "", Content = Array.Empty<byte>(), ContentAsFile = empty };
+
+        var ex = Assert.Throws<ArgumentException>(() => InputFiles.Resolve(new[] { file }, Google, storage));
+
+        Assert.Equal("File 'a.pdf' has no content.", ex.Message);
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // MIME inference (AC5)
     // ─────────────────────────────────────────────────────────────
 

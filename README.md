@@ -110,7 +110,7 @@ after the prompt:
 
 Both return `ResponseText` and the `Usage` output described above.
 
-All generate actions also return `OutputFiles`, a list of `OutputFile` (`FileName`, `MimeType`, `Content`) holding any files the model returns (for example generated images from a Gemini image model). The list is empty when the model returns no file, and always empty for the `anthropic` publisher. The combined size of the returned files must stay under 4 MB, otherwise the action fails.
+All generate actions also return `OutputFiles`, a list of `OutputFile` (`FileName`, `MimeType`, `Content`) holding any files the model returns (for example generated images from a Gemini image model). `Content` is an ODC **File** value created in ODC file storage, so the bytes do not count against the 5.5 MB payload limit; as for any function-created file, the app must save it to an entity record to keep it. The list is empty when the model returns no file, and always empty for the `anthropic` publisher.
 
 Each item of `Files` is an `InputFile` structure:
 
@@ -118,10 +118,13 @@ Each item of `Files` is an `InputFile` structure:
 |------------|-------------|----------------------------------------------------------------------------------------------------|
 | `FileName` | Text        | File name. Used to infer the MIME type when `MimeType` is empty, and as the Claude document title. |
 | `MimeType` | Text        | MIME type (e.g. `application/pdf`, `image/png`). Optional if `FileName` has a known extension.     |
-| `Content`  | Binary Data | File content (mandatory, must not be empty).                                                       |
+| `Content`  | Binary Data | File content as binary data. Provide this or `ContentAsFile`.                                      |
+| `ContentAsFile` | File   | File content as an ODC File value. Optional; used only when `Content` is empty.                    |
 
 **Rules**
 
+- Each file must have `Content` or `ContentAsFile` (`Content` is used when both are set).
+- The File type is not supported on ODC Self-Hosted.
 - At least one file is required, and the prompt (`Prompt` / `UserPrompt`) must not be empty.
 - Files are sent **before** the prompt text, in list order.
 - MIME type resolution: the explicit `MimeType` wins (case-insensitive, parameters such as
